@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineFlix - Unlimited Movies, TV Shows, and Anime</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* Custom Styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .hero-bg {
+            transition: background-image 1s ease-in-out;
+        }
+
+        .hero-overlay {
+            background-color: rgba(0, 0, 0, 0.6);
+            background-image: linear-gradient(to top, rgba(0, 0, 0, 0.8) 0, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.8) 100%);
+        }
+        
+        .card-container:hover .card-overlay {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .card-container:hover .card-image {
+            transform: scale(1.05);
+        }
+
+        .card-overlay {
+            opacity: 0;
+            transform: translateY(100%);
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+            background: linear-gradient(to top, rgba(0,0,0,0.9) 20%, rgba(0,0,0,0) 100%);
+        }
+
+        .card-image {
+            transition: transform 0.3s ease-in-out;
+        }
+
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(8px);
+        }
+        
+        .star-rating input[type="radio"] { display: none; }
+        .star-rating label {
+            font-size: 2rem;
+            color: #4a5568; /* gray-600 */
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .star-rating input[type="radio"]:checked ~ label,
+        .star-rating label:hover,
+        .star-rating label:hover ~ label {
+            color: #f59e0b; /* amber-500 */
+        }
+        
+        /* Custom scrollbar for dark mode */
+        .dark ::-webkit-scrollbar {
+            width: 8px;
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: #1a202c; /* gray-800 */
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #4a5568; /* gray-600 */
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb:hover {
+            background: #718096; /* gray-500 */
+        }
+
+    </style>
+    <script>
+        // Tailwind dark mode configuration
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+</head>
+<body class="bg-white dark:bg-gray-900 text-gray-900 dark:text-white">
+
+    <!-- App Container -->
+    <div id="app" class="relative">
+
+        <!-- Header -->
+        <header id="main-header" class="fixed top-0 left-0 right-0 z-50 transition-colors duration-300">
+            <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+                <a href="#" class="text-2xl font-bold text-red-600 tracking-wider">CINEFLIX</a>
+                <div class="flex items-center space-x-4">
+                     <!-- Dark/Light Mode Toggle -->
+                    <button id="theme-toggle" class="p-2 rounded-full text-gray-400 hover:text-white hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800 focus:ring-white">
+                        <svg id="theme-icon-dark" class="h-6 w-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                        <svg id="theme-icon-light" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    </button>
+                    <!-- Language Dropdown -->
+                    <div class="relative">
+                        <select class="bg-gray-800 text-white border border-gray-600 rounded-md py-1 px-3 appearance-none focus:outline-none focus:ring-2 focus:ring-red-500">
+                            <option>English</option>
+                            <option>Español</option>
+                        </select>
+                    </div>
+                    <button id="auth-button" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded transition duration-300">
+                        Sign In
+                    </button>
+                    <button id="watchlist-nav-button" class="hidden font-semibold py-2 px-4 rounded transition duration-300 text-gray-300 hover:text-white">
+                        My Watchlist
+                    </button>
+                </div>
+            </nav>
+        </header>
+
+        <main>
+            <!-- Hero Section -->
+            <section id="hero-section" class="hero-bg h-screen bg-cover bg-center">
+                <div class="hero-overlay h-full flex items-center justify-center">
+                    <div class="text-center text-white max-w-3xl px-4">
+                        <h1 class="text-4xl md:text-6xl font-extrabold mb-4 leading-tight">Unlimited Movies, TV Shows, and Anime</h1>
+                        <p class="text-lg md:text-2xl mb-8">Watch anywhere. Cancel anytime.</p>
+                        <form class="flex flex-col md:flex-row max-w-xl mx-auto">
+                            <input type="email" placeholder="Email address" class="flex-grow p-4 rounded-t-md md:rounded-t-none md:rounded-l-md text-gray-900 focus:outline-none" required>
+                            <button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-bold text-lg md:text-xl p-4 rounded-b-md md:rounded-b-none md:rounded-r-md">
+                                Get Started &rarr;
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Content Section -->
+            <section id="content-section" class="py-16 bg-gray-100 dark:bg-gray-900">
+                <div class="container mx-auto px-6">
+                    <!-- Filtering and Sorting -->
+                    <div class="mb-12 p-4 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                            <input type="search" id="search-bar" placeholder="Search by name..." class="w-full p-3 rounded-md bg-gray-200 dark:bg-gray-700 border border-transparent focus:outline-none focus:ring-2 focus:ring-red-500">
+                            <select id="genre-filter" class="w-full p-3 rounded-md bg-gray-200 dark:bg-gray-700 border border-transparent focus:outline-none focus:ring-2 focus:ring-red-500">
+                                <option value="all">All Genres</option>
+                            </select>
+                            <select id="year-filter" class="w-full p-3 rounded-md bg-gray-200 dark:bg-gray-700 border border-transparent focus:outline-none focus:ring-2 focus:ring-red-500">
+                                <option value="all">All Years</option>
+                            </select>
+                            <select id="sort-by" class="w-full p-3 rounded-md bg-gray-200 dark:bg-gray-700 border border-transparent focus:outline-none focus:ring-2 focus:ring-red-500">
+                                <option value="popularity">Popularity</option>
+                                <option value="rating">Rating</option>
+                                <option value="az">A-Z</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Movie Grid -->
+                    <div id="movie-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
+                        <!-- Movie cards will be injected here by JavaScript -->
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Watchlist Section -->
+            <section id="watchlist-section" class="hidden py-16 bg-gray-100 dark:bg-gray-900">
+                 <div class="container mx-auto px-6">
+                    <div class="flex justify-between items-center mb-8">
+                        <h2 class="text-3xl font-bold">My Watchlist</h2>
+                         <button id="back-to-home" class="font-semibold py-2 px-4 rounded transition duration-300 text-gray-300 hover:text-white bg-red-600 hover:bg-red-700">
+                            &larr; Back to Home
+                        </button>
+                    </div>
+                     <div id="watchlist-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
+                        <!-- Watchlist items will be injected here -->
+                     </div>
+                     <div id="empty-watchlist" class="text-center py-16 text-gray-500 hidden">
+                        <h3 class="text-2xl font-semibold">Your watchlist is empty.</h3>
+                        <p class="mt-2">Add some movies and shows to see them here.</p>
+                     </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-black py-12">
+            <div class="container mx-auto px-6 text-gray-400">
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+                    <div>
+                        <h4 class="font-bold mb-4 text-white">Navigation</h4>
+                        <ul>
+                            <li class="mb-2"><a href="#" class="hover:text-white">Home</a></li>
+                            <li class="mb-2"><a href="#" class="hover:text-white">Genres</a></li>
+                            <li class="mb-2"><a href="#" id="watchlist-footer-link" class="hover:text-white">My Watchlist</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-bold mb-4 text-white">About</h4>
+                        <ul>
+                            <li class="mb-2"><a href="#" class="hover:text-white">FAQ</a></li>
+                            <li class="mb-2"><a href="#" class="hover:text-white">Contact Us</a></li>
+                            <li class="mb-2"><a href="#" class="hover:text-white">Privacy Policy</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 class="font-bold mb-4 text-white">Follow Us</h4>
+                        <div class="flex space-x-4">
+                            <!-- SVG Icons -->
+                            <a href="#" class="hover:text-white"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M22.675 0h-21.35C.582 0 0 .583 0 1.305v21.39C0 23.418.582 24 1.325 24H12.82v-9.29H9.692v-3.622h3.128V8.413c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12V24h5.698c.742 0 1.325-.582 1.325-1.305V1.305C24 .583 23.418 0 22.675 0z"/></svg></a>
+                            <a href="#" class="hover:text-white"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.223.085c.645 1.956 2.52 3.379 4.744 3.419A9.87 9.87 0 010 17.55a13.926 13.926 0 007.548 2.212c9.058 0 14.01-7.502 14.01-14.01 0-.213 0-.425-.015-.632A10.03 10.03 0 0023.953 4.57z"/></svg></a>
+                             <a href="#" class="hover:text-white"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.07 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12s.014 3.667.072 4.947c.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24s3.667-.014 4.947-.072c4.358-.2 6.78-2.618 6.98-6.98C23.986 15.667 24 15.259 24 12s-.014-3.667-.072-4.947c-.2-4.357-2.618-6.78-6.98-6.98C15.667.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.88 1.44 1.44 0 000-2.88z"/></svg></a>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-8 border-t border-gray-800 pt-8 text-center">
+                    <p>&copy; 2024 CineFlix. All rights reserved. Created for demonstration.</p>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Modals Container -->
+    <div id="modals-container">
+        <!-- Movie Detail Modal -->
+        <div id="movie-detail-modal" class="fixed inset-0 z-[60] hidden items-center justify-center overflow-y-auto">
+            <div class="fixed inset-0 modal-backdrop"></div>
+            <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl w-11/12 md:w-3/4 lg:w-2/3 max-w-4xl m-8 max-h-[90vh] overflow-y-auto">
+                 <div class="p-6 md:p-8">
+                    <button id="close-modal-btn" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                    <div id="modal-content" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                        <!-- Content will be injected by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Auth Modal -->
+        <div id="auth-modal" class="fixed inset-0 z-[60] hidden items-center justify-center">
+            <div class="fixed inset-0 modal-backdrop" id="auth-modal-backdrop"></div>
+            <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl w-11/12 max-w-md m-4">
+                <div class="p-8">
+                    <button id="close-auth-modal-btn" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                    <!-- Login Form -->
+                    <div id="login-form">
+                        <h2 class="text-2xl font-bold mb-6 text-center">Sign In</h2>
+                        <form>
+                            <input type="email" id="login-email" placeholder="Email" class="w-full p-3 mb-4 rounded bg-gray-200 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                            <input type="password" id="login-password" placeholder="Password" class="w-full p-3 mb-4 rounded bg-gray-200 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                             <p id="login-error" class="text-red-500 text-sm mb-4 hidden"></p>
+                            <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold p-3 rounded">Sign In</button>
+                        </form>
+                        <p class="mt-6 text-center text-sm">New to CineFlix? <a href="#" id="show-signup" class="text-red-500 hover:underline">Sign up now</a>.</p>
+                    </div>
+                    <!-- Signup Form -->
+                    <div id="signup-form" class="hidden">
+                        <h2 class="text-2xl font-bold mb-6 text-center">Sign Up</h2>
+                        <form>
+                             <input type="email" id="signup-email" placeholder="Email" class="w-full p-3 mb-4 rounded bg-gray-200 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                            <input type="password" id="signup-password" placeholder="Password" class="w-full p-3 mb-4 rounded bg-gray-200 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-red-500" required>
+                             <p id="signup-error" class="text-red-500 text-sm mb-4 hidden"></p>
+                            <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold p-3 rounded">Sign Up</button>
+                        </form>
+                        <p class="mt-6 text-center text-sm">Already have an account? <a href="#" id="show-login" class="text-red-500 hover:underline">Sign in</a>.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // --- MOCK DATA ---
+    const mockData = [
+        { id: 1, title: 'Blade Runner 2049', year: 2017, genres: ['Sci-Fi', 'Thriller'], rating: 8.0, popularity: 9.2, poster: 'https://placehold.co/500x750/1a202c/ffffff?text=Blade+Runner+2049', description: 'A young blade runner\'s discovery of a long-buried secret leads him to track down former blade runner Rick Deckard, who\'s been missing for thirty years.', director: 'Denis Villeneuve', cast: ['Ryan Gosling', 'Harrison Ford', 'Ana de Armas'], trailer: 'https://www.youtube.com/embed/gajGAlI_kG4' },
+        { id: 2, title: 'Attack on Titan', year: 2013, genres: ['Anime', 'Action', 'Drama'], rating: 9.0, popularity: 9.8, poster: 'https://placehold.co/500x750/1a202c/ffffff?text=Attack+on+Titan', description: 'After his hometown is destroyed and his mother is killed, young Eren Jaeger vows to cleanse the earth of the giant humanoid Titans that have brought humanity to the brink of extinction.', director: 'Tetsurō Araki', cast: ['Yuki Kaji', 'Yui Ishikawa', 'Marina Inoue'], trailer: 'https://www.youtube.com/embed/M_OauHnAFc8' },
+        { id: 3, title: 'The Dark Knight', year: 2008, genres: ['Action', 'Crime', 'Drama'], rating: 9.0, popularity: 9.5, poster: 'https://placehold.co/500x750/1a202c/ffffff?text=The+Dark+Knight', description: 'When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological and physical tests of his ability to fight injustice.', director: 'Christopher Nolan', cast: ['Christian Bale', 'Heath Ledger', 'Aaron Eckhart'], trailer: 'https://www.youtube.com/embed/EXeTwQWrcwY' },
+        { id: 4, title: 'Stranger Things', year: 2016, genres: ['Drama', 'Fantasy', 'Horror'], rating: 8.7, popularity: 9.6, poster: 'https://placehold.co/500x750/1a202c/ffffff?text=Stranger+Things', description: 'When a young boy disappears, his mother, a police chief, and his friends must confront terrifying supernatural forces in order to get him back.', director: 'The Duffer Brothers', cast: ['Millie Bobby Brown', 'Finn Wolfhard', 'Winona Ryder'], trailer: 'https://www.youtube.com/embed/b9EkMc79ZSU' },
+        { id: 5, title: 'Parasite', year: 2019, genres: ['Comedy', 'Drama', 'Thriller'], rating: 8.6, popularity: 8.9, poster: 'https://placehold.co/500x750/1a202c/ffffff?text=Parasite', description: 'Greed and class discrimination threaten the newly formed symbiotic relationship between the wealthy Park family and the destitute Kim clan.', director: 'Bong Joon Ho', cast: ['Kang-ho Song', 'Lee Sun-kyun', 'Cho Yeo-jeong'], trailer: 'https://www.youtube.com/embed/5xH0HfJHsaY' },
+        { id: 6, title: 'Spirited Away', year: 2001, genres: ['Anime', 'Animation', 'Adventure'], rating: 8.6, popularity: 9.1, poster: 'https://placehold.co/500x750/1a202c/ffffff?text=Spirited+Away', description: 'During her family\'s move to the suburbs, a sullen 10-year-old girl wanders into a world ruled by gods, witches, and spirits, and where humans are changed into beasts.', director: 'Hayao Miyazaki', cast: ['Daveigh Chase', 'Suzanne Pleshette', 'Miyu Irino'], trailer: 'https://www.youtube.com/embed/ByXuk9QqQkk' },
+        { id: 7, title: 'The Witcher', year: 2019, genres: ['Action', 'Adventure', 'Drama'], rating: 8.2, popularity: 9.4, poster: 'https://placehold.co/500x750/1a202c/ffffff?text=The+Witcher', description: 'Geralt of Rivia, a solitary monster hunter, struggles to find his place in a world where people often prove more wicked than beasts.', director: 'Lauren Schmidt Hissrich', cast: ['Henry Cavill', 'Anya Chalotra', 'Freya Allan'], trailer: 'https://www.youtube.com/embed/ndl1W4ltcmg' },
+        { id: 8, title: 'Jujutsu Kaisen', year: 2020, genres: ['Anime', 'Action', 'Fantasy'], rating: 8.7, popularity: 9.7, poster: 'https://placehold.co/500x750/1a202c/ffffff?text=Jujutsu+Kaisen', description: 'A boy swallows a cursed talisman - the finger of a demon - and becomes cursed himself. He enters a shaman\'s school to be able to locate the demon\'s other body parts and thus exorcise himself.', director: 'Sunghoo Park', cast: ['Junya Enoki', 'Yuma Uchida', 'Asami Seto'], trailer: 'https://www.youtube.com/embed/pkKu9hLT-t8' },
+        { id: 9, title: 'Inception', year: 2010, genres: ['Action', 'Adventure', 'Sci-Fi'], rating: 8.8, popularity: 9.3, poster: 'https://placehold.co/500x750/1a202c/ffffff?text=Inception', description: 'A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.', director: 'Christopher Nolan', cast: ['Leonardo DiCaprio', 'Joseph Gordon-Levitt', 'Elliot Page'], trailer: 'https://www.youtube.com/embed/YoHD9XEInc0' },
+        { id: 10, title: 'Breaking Bad', year: 2008, genres: ['Crime', 'Drama', 'Thriller'], rating: 9.5, popularity: 9.9, poster: 'https://placehold.co/500x750/1a202c/ffffff?text=Breaking+Bad', description: 'A high school chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine in order to secure his family\'s future.', director: 'Vince Gilligan', cast: ['Bryan Cranston', 'Aaron Paul', 'Anna Gunn'], trailer: 'https://www.youtube.com/embed/HhesaQXLuRY' },
+        { id: 11, title: 'Your Name.', year: 2016, genres: ['Anime', 'Animation', 'Drama'], rating: 8.4, popularity: 8.8, poster: 'https://placehold.co/500x750/1a202c/ffffff?text=Your+Name', description: 'Two strangers find themselves linked in a bizarre way. When a connection forms, will distance be the only thing to keep them apart?', director: 'Makoto Shinkai', cast: ['Ryûnosuke Kamiki', 'Mone Kamishiraishi', 'Ryô Narita'], trailer: 'https://www.youtube.com/embed/xU47dYJAtFg' },
+        { id: 12, title: 'Interstellar', year: 2014, genres: ['Adventure', 'Drama', 'Sci-Fi'], rating: 8.6, popularity: 9.0, poster: 'https://placehold.co/500x750/1a202c/ffffff?text=Interstellar', description: 'A team of explorers travel through a wormhole in space in an attempt to ensure humanity\'s survival.', director: 'Christopher Nolan', cast: ['Matthew McConaughey', 'Anne Hathaway', 'Jessica Chastain'], trailer: 'https://www.youtube.com/embed/zSWdZVtXT7E' },
+    ];
+    let allContent = [...mockData];
+
+    // --- DOM ELEMENTS ---
+    const movieGrid = document.getElementById('movie-grid');
+    const searchBar = document.getElementById('search-bar');
+    const genreFilter = document.getElementById('genre-filter');
+    const yearFilter = document.getElementById('year-filter');
+    const sortBy = document.getElementById('sort-by');
+    const modal = document.getElementById('movie-detail-modal');
+    const modalContent = document.getElementById('modal-content');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    
+    // Auth elements
+    const authModal = document.getElementById('auth-modal');
+    const authButton = document.getElementById('auth-button');
+    const closeAuthModalBtn = document.getElementById('close-auth-modal-btn');
+    const authModalBackdrop = document.getElementById('auth-modal-backdrop');
+    const loginForm = document.getElementById('login-form');
+    const signupForm = document.getElementById('signup-form');
+    const showSignupLink = document.getElementById('show-signup');
+    const showLoginLink = document.getElementById('show-login');
+    const loginError = document.getElementById('login-error');
+    const signupError = document.getElementById('signup-error');
+
+    // Watchlist elements
+    const watchlistNavButton = document.getElementById('watchlist-nav-button');
+    const contentSection = document.getElementById('content-section');
+    const watchlistSection = document.getElementById('watchlist-section');
+    const watchlistGrid = document.getElementById('watchlist-grid');
+    const emptyWatchlist = document.getElementById('empty-watchlist');
+    const backToHome = document.getElementById('back-to-home');
+    const watchlistFooterLink = document.getElementById('watchlist-footer-link');
+
+    // Header & Hero elements
+    const header = document.getElementById('main-header');
+    const heroSection = document.getElementById('hero-section');
+    const heroImages = [
+        'https://placehold.co/1920x1080/000000/ffffff?text=Scene+1',
+        'https://placehold.co/1920x1080/111111/ffffff?text=Scene+2',
+        'https://placehold.co/1920x1080/222222/ffffff?text=Scene+3'
+    ];
+    let currentHeroImage = 0;
+
+    // --- STATE ---
+    let user = null;
+    let watchlist = [];
+    let reviews = {};
+
+    // --- LOCAL STORAGE ---
+    const getFromLS = (key) => JSON.parse(localStorage.getItem(key));
+    const saveToLS = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+    
+    // --- AUTHENTICATION ---
+    function checkUser() {
+        user = getFromLS('cineflix_user');
+        reviews = getFromLS('cineflix_reviews') || {};
+        if (user) {
+            watchlist = getFromLS(`cineflix_watchlist_${user.email}`) || [];
+            authButton.textContent = 'Sign Out';
+            watchlistNavButton.classList.remove('hidden');
+        } else {
+            authButton.textContent = 'Sign In';
+            watchlistNavButton.classList.add('hidden');
+            watchlist = [];
+        }
+        updateWatchlistButtonStates();
+        displayWatchlist();
+    }
+    
+    function handleSignIn(e) {
+        e.preventDefault();
+        const email = document.getElementById('login-email').value;
+        const password = document.getElementById('login-password').value;
+        const storedUser = getFromLS(`cineflix_account_${email}`);
+        
+        if (storedUser && storedUser.password === password) {
+            saveToLS('cineflix_user', storedUser);
+            checkUser();
+            closeAuthModal();
+        } else {
+            loginError.textContent = "Invalid email or password.";
+            loginError.classList.remove('hidden');
+        }
+    }
+
+    function handleSignUp(e) {
+        e.preventDefault();
+        const email = document.getElementById('signup-email').value;
+        const password = document.getElementById('signup-password').value;
+
+        if (password.length < 6) {
+            signupError.textContent = "Password must be at least 6 characters.";
+            signupError.classList.remove('hidden');
+            return;
+        }
+
+        if (getFromLS(`cineflix_account_${email}`)) {
+            signupError.textContent = "An account with this email already exists.";
+            signupError.classList.remove('hidden');
+            return;
+        }
+        
+        const newUser = { email, password };
+        saveToLS(`cineflix_account_${email}`, newUser);
+        saveToLS('cineflix_user', newUser);
+        checkUser();
+        closeAuthModal();
+    }
+    
+    function handleSignOut() {
+        localStorage.removeItem('cineflix_user');
+        checkUser();
+        showContentSection();
+    }
+
+    // --- UI RENDERING ---
+    function createCard(item) {
+        const isWatchlisted = watchlist.includes(item.id);
+        return `
+            <div class="card-container bg-gray-200 dark:bg-gray-800 rounded-lg overflow-hidden shadow-lg relative transform hover:-translate-y-2 transition-transform duration-300">
+                <img src="${item.poster}" alt="${item.title}" class="card-image w-full h-full object-cover">
+                <div class="card-overlay absolute inset-0 p-4 flex flex-col justify-end">
+                    <h3 class="font-bold text-lg text-white">${item.title}</h3>
+                    <div class="flex justify-between items-center text-sm text-gray-300 mt-1">
+                        <span>${item.year}</span>
+                        <div class="flex items-center">
+                            <svg class="w-4 h-4 text-amber-400 mr-1" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                            <span>${item.rating}</span>
+                        </div>
+                    </div>
+                     <p class="text-gray-400 text-xs mt-2 line-clamp-2">${item.description}</p>
+                    <button class="view-details-btn mt-3 w-full text-center bg-red-600/90 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded transition duration-300 text-sm" data-id="${item.id}">
+                        View Details
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    function displayContent(items) {
+        movieGrid.innerHTML = items.map(createCard).join('');
+    }
+    
+    function displayWatchlist() {
+        if (!user) {
+            watchlistGrid.innerHTML = '';
+            emptyWatchlist.classList.remove('hidden');
+            return;
+        }
+        
+        const watchlistItems = allContent.filter(item => watchlist.includes(item.id));
+        if (watchlistItems.length > 0) {
+            watchlistGrid.innerHTML = watchlistItems.map(createCard).join('');
+            emptyWatchlist.classList.add('hidden');
+        } else {
+            watchlistGrid.innerHTML = '';
+            emptyWatchlist.classList.remove('hidden');
+        }
+    }
+
+    function populateFilters() {
+        const genres = [...new Set(allContent.flatMap(item => item.genres))];
+        genres.sort().forEach(genre => {
+            const option = document.createElement('option');
+            option.value = genre;
+            option.textContent = genre;
+            genreFilter.appendChild(option);
+        });
+
+        const years = [...new Set(allContent.map(item => item.year))].sort((a, b) => b - a);
+        years.forEach(year => {
+            const option = document.createElement('option');
+            option.value = year;
+            option.textContent = year;
+            yearFilter.appendChild(option);
+        });
+    }
+
+    function filterAndSort() {
+        let filtered = [...allContent];
+
+        const searchTerm = searchBar.value.toLowerCase();
+        if (searchTerm) {
+            filtered = filtered.filter(item => item.title.toLowerCase().includes(searchTerm));
+        }
+
+        const genre = genreFilter.value;
+        if (genre !== 'all') {
+            filtered = filtered.filter(item => item.genres.includes(genre));
+        }
+
+        const year = yearFilter.value;
+        if (year !== 'all') {
+            filtered = filtered.filter(item => item.year == year);
+        }
+
+        const sortValue = sortBy.value;
+        if (sortValue === 'rating') {
+            filtered.sort((a, b) => b.rating - a.rating);
+        } else if (sortValue === 'az') {
+            filtered.sort((a, b) => a.title.localeCompare(b.title));
+        } else if (sortValue === 'popularity') {
+            filtered.sort((a, b) => b.popularity - a.popularity);
+        }
+
+        displayContent(filtered);
+        updateWatchlistButtonStates();
+    }
+
+    // --- MODAL HANDLING ---
+    function openModal(itemId) {
+        const item = allContent.find(c => c.id == itemId);
+        if (!item) return;
+        
+        const isWatchlisted = watchlist.includes(item.id);
+        const itemReviews = reviews[item.id] || [];
+        const userReview = user ? itemReviews.find(r => r.email === user.email) : null;
+        
+        modalContent.innerHTML = `
+            <div class="md:col-span-1">
+                <img src="${item.poster}" alt="${item.title}" class="rounded-lg shadow-lg w-full">
+            </div>
+            <div class="md:col-span-2">
+                <h2 class="text-3xl font-bold mb-2">${item.title} <span class="font-normal text-gray-400">(${item.year})</span></h2>
+                <div class="flex items-center space-x-4 mb-4 text-gray-400">
+                    <span>${item.genres.join(', ')}</span>
+                    <span class="flex items-center">
+                        <svg class="w-5 h-5 text-amber-400 mr-1" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                        ${item.rating}
+                    </span>
+                </div>
+                <p class="mb-6">${item.description}</p>
+                <div class="mb-6">
+                    <p><strong class="font-semibold">Director:</strong> ${item.director}</p>
+                    <p><strong class="font-semibold">Cast:</strong> ${item.cast.join(', ')}</p>
+                </div>
+                <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 mb-6">
+                    <button id="watchlist-btn" data-id="${item.id}" class="w-full sm:w-auto flex-grow bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded transition duration-300">
+                        ${isWatchlisted ? 'Remove from Watchlist' : 'Add to Watchlist'}
+                    </button>
+                    <a href="${item.trailer}" target="_blank" class="w-full sm:w-auto flex-grow text-center bg-gray-600/50 hover:bg-gray-600/80 text-white font-bold py-3 px-6 rounded transition duration-300">Watch Trailer</a>
+                </div>
+                
+                 <!-- Reviews Section -->
+                <div class="border-t border-gray-200 dark:border-gray-700 pt-6">
+                    <h3 class="text-xl font-bold mb-4">Reviews & Ratings</h3>
+                    <div id="review-form-container">
+                        ${ user ? (userReview ? `
+                            <div class="bg-gray-200 dark:bg-gray-700 p-4 rounded-lg">
+                                <p class="font-semibold">Your review:</p>
+                                <div class="flex items-center my-2">${'★'.repeat(userReview.rating)}${'☆'.repeat(5-userReview.rating)}</div>
+                                <p class="text-gray-600 dark:text-gray-300 italic">"${userReview.text}"</p>
+                            </div>` : `
+                            <form id="review-form" data-id="${item.id}">
+                                <div class="star-rating flex flex-row-reverse justify-end mb-2">
+                                    <input type="radio" id="star5" name="rating" value="5" /><label for="star5">★</label>
+                                    <input type="radio" id="star4" name="rating" value="4" /><label for="star4">★</label>
+                                    <input type="radio" id="star3" name="rating" value="3" /><label for="star3">★</label>
+                                    <input type="radio" id="star2" name="rating" value="2" /><label for="star2">★</label>
+                                    <input type="radio" id="star1" name="rating" value="1" required /><label for="star1">★</label>
+                                </div>
+                                <textarea id="review-text" rows="3" placeholder="Add your review..." class="w-full p-2 rounded bg-gray-200 dark:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-red-500" required></textarea>
+                                <button type="submit" class="mt-2 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">Submit Review</button>
+                            </form>
+                        `) : `<p class="text-gray-500">You must be <a href="#" id="review-login-link" class="text-red-500 hover:underline">signed in</a> to leave a review.</p>`}
+                    </div>
+                    <div id="reviews-list" class="mt-4 space-y-4 max-h-40 overflow-y-auto">
+                        ${itemReviews.filter(r => !user || r.email !== user.email).map(review => `
+                            <div class="border-t border-gray-200 dark:border-gray-700 pt-2">
+                                <p class="font-semibold text-sm">${review.email}</p>
+                                <div class="flex items-center my-1">${'★'.repeat(review.rating)}${'☆'.repeat(5-review.rating)}</div>
+                                <p class="text-gray-600 dark:text-gray-300 italic">"${review.text}"</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>
+        `;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+    }
+    
+    function closeModal() {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.body.classList.remove('overflow-hidden');
+    }
+
+    function openAuthModal() {
+        authModal.classList.remove('hidden');
+        authModal.classList.add('flex');
+        loginError.classList.add('hidden');
+        signupError.classList.add('hidden');
+        document.body.classList.add('overflow-hidden');
+    }
+    
+    function closeAuthModal() {
+        authModal.classList.add('hidden');
+        authModal.classList.remove('flex');
+        document.body.classList.remove('overflow-hidden');
+    }
+
+    // --- WATCHLIST LOGIC ---
+    function toggleWatchlist(itemId) {
+        if (!user) {
+            openAuthModal();
+            return;
+        }
+        const numericId = parseInt(itemId);
+        const itemIndex = watchlist.indexOf(numericId);
+
+        if (itemIndex > -1) {
+            watchlist.splice(itemIndex, 1);
+        } else {
+            watchlist.push(numericId);
+        }
+        
+        saveToLS(`cineflix_watchlist_${user.email}`, watchlist);
+        updateWatchlistButtonStates();
+        displayWatchlist(); // Refresh watchlist view if it's open
+    }
+    
+    function updateWatchlistButtonStates() {
+        // Update button in modal if open
+        const modalWatchlistBtn = document.getElementById('watchlist-btn');
+        if (modalWatchlistBtn) {
+            const itemId = parseInt(modalWatchlistBtn.dataset.id);
+            if (watchlist.includes(itemId)) {
+                modalWatchlistBtn.textContent = 'Remove from Watchlist';
+            } else {
+                modalWatchlistBtn.textContent = 'Add to Watchlist';
+            }
+        }
+    }
+    
+    // --- REVIEW LOGIC ---
+    function handleReviewSubmit(e) {
+        e.preventDefault();
+        const itemId = e.target.dataset.id;
+        const rating = e.target.rating.value;
+        const text = document.getElementById('review-text').value;
+
+        if (!reviews[itemId]) {
+            reviews[itemId] = [];
+        }
+
+        const newReview = { email: user.email, rating: parseInt(rating), text };
+        reviews[itemId].push(newReview);
+        saveToLS('cineflix_reviews', reviews);
+        
+        // Re-open modal to refresh content
+        closeModal();
+        openModal(itemId);
+    }
+    
+    // --- THEME TOGGLE ---
+    const themeToggle = document.getElementById('theme-toggle');
+    const darkIcon = document.getElementById('theme-icon-dark');
+    const lightIcon = document.getElementById('theme-icon-light');
+
+    function toggleTheme() {
+        document.documentElement.classList.toggle('dark');
+        if (document.documentElement.classList.contains('dark')) {
+            localStorage.setItem('theme', 'dark');
+            darkIcon.classList.remove('hidden');
+            lightIcon.classList.add('hidden');
+        } else {
+            localStorage.setItem('theme', 'light');
+            darkIcon.classList.add('hidden');
+            lightIcon.classList.remove('hidden');
+        }
+    }
+
+    // --- DYNAMIC UI & EVENT LISTENERS ---
+    
+    // Header scroll effect
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 50) {
+            header.classList.add('bg-gray-900/80', 'backdrop-blur-sm');
+        } else {
+            header.classList.remove('bg-gray-900/80', 'backdrop-blur-sm');
+        }
+    });
+
+    // Hero image slider
+    function changeHeroImage() {
+        currentHeroImage = (currentHeroImage + 1) % heroImages.length;
+        heroSection.style.backgroundImage = `url('${heroImages[currentHeroImage]}')`;
+    }
+    setInterval(changeHeroImage, 5000);
+    
+    // Filter/Sort listeners
+    [searchBar, genreFilter, yearFilter, sortBy].forEach(el => {
+        el.addEventListener('input', filterAndSort);
+    });
+
+    // Modal listeners
+    movieGrid.addEventListener('click', e => {
+        if (e.target.classList.contains('view-details-btn')) {
+            openModal(e.target.dataset.id);
+        }
+    });
+    watchlistGrid.addEventListener('click', e => {
+        if (e.target.classList.contains('view-details-btn')) {
+            openModal(e.target.dataset.id);
+        }
+    });
+    
+    modal.addEventListener('click', e => {
+        if (e.target === e.currentTarget) closeModal();
+        if(e.target.id === 'watchlist-btn') toggleWatchlist(e.target.dataset.id);
+        if(e.target.id === 'review-login-link') {
+            closeModal();
+            openAuthModal();
+        }
+    });
+    modalContent.addEventListener('submit', e => {
+        if (e.target.id === 'review-form') handleReviewSubmit(e);
+    });
+
+    closeModalBtn.addEventListener('click', closeModal);
+    
+    // Auth listeners
+    authButton.addEventListener('click', () => {
+        if (user) handleSignOut();
+        else openAuthModal();
+    });
+    
+    closeAuthModalBtn.addEventListener('click', closeAuthModal);
+    authModalBackdrop.addEventListener('click', closeAuthModal);
+    showSignupLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        loginForm.classList.add('hidden');
+        signupForm.classList.remove('hidden');
+        loginError.classList.add('hidden');
+    });
+    showLoginLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        signupForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+        signupError.classList.add('hidden');
+    });
+    loginForm.addEventListener('submit', handleSignIn);
+    signupForm.addEventListener('submit', handleSignUp);
+    
+    // Navigation listeners
+    function showContentSection() {
+        contentSection.classList.remove('hidden');
+        heroSection.classList.remove('hidden');
+        watchlistSection.classList.add('hidden');
+    }
+
+    function showWatchlistSection() {
+        if (!user) { openAuthModal(); return; }
+        contentSection.classList.add('hidden');
+        heroSection.classList.add('hidden');
+        watchlistSection.classList.remove('hidden');
+        displayWatchlist();
+    }
+
+    watchlistNavButton.addEventListener('click', showWatchlistSection);
+    watchlistFooterLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        showWatchlistSection();
+        window.scrollTo(0, 0);
+    });
+    backToHome.addEventListener('click', showContentSection);
+
+    // Theme toggle listener
+    themeToggle.addEventListener('click', toggleTheme);
+
+    // --- INITIALIZATION ---
+    function init() {
+        // Set initial theme
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            darkIcon.classList.remove('hidden');
+            lightIcon.classList.add('hidden');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        checkUser();
+        populateFilters();
+        displayContent(allContent);
+        changeHeroImage(); // Set initial hero image
+    }
+    
+    init();
+
+});
+</script>
+
+</body>
+</html>
